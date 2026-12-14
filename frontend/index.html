@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Car Sales Forecast</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f2f5f9; color: #1f2d3d; }
+    main { max-width: 420px; margin: 40px auto; padding: 24px; background: white; border-radius: 8px; }
+    label { display: block; margin-top: 12px; }
+    input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; font-size: 16px; }
+    button { width: 100%; margin-top: 20px; padding: 10px; background: #1f5fa8; color: white; border: 0; border-radius: 4px; font-size: 16px; }
+    #result { margin-top: 20px; font-size: 18px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Car Sales Forecast</h1>
+    <p>Enter the last six months of sales to predict next month's sales.</p>
+
+    <form id="sales-form">
+      <label>Month 1 (oldest) <input type="number" min="0" step="any" required></label>
+      <label>Month 2 <input type="number" min="0" step="any" required></label>
+      <label>Month 3 <input type="number" min="0" step="any" required></label>
+      <label>Month 4 <input type="number" min="0" step="any" required></label>
+      <label>Month 5 <input type="number" min="0" step="any" required></label>
+      <label>Month 6 (most recent) <input type="number" min="0" step="any" required></label>
+      <button type="submit">Predict</button>
+    </form>
+
+    <div id="result" aria-live="polite"></div>
+  </main>
+
+  <script>
+    const form = document.getElementById("sales-form");
+    const result = document.getElementById("result");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      // Collect the six values in order from oldest to most recent
+      const sales = [...form.querySelectorAll("input")].map((input) => Number(input.value));
+      result.textContent = "Predicting...";
+
+      try {
+        // Send the values to the prediction endpoint
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sales }),
+        });
+        if (!response.ok) throw new Error("Request failed");
+        const data = await response.json();
+        // Display the prediction or the error returned by the server
+        result.textContent = data.error
+          ? data.error
+          : `Predicted sales next month: ${Math.round(data.prediction).toLocaleString()} cars`;
+      } catch (error) {
+        result.textContent = "The prediction could not be completed. Please try again.";
+      }
+    });
+  </script>
+</body>
+</html>
